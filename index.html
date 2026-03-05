@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dashboard ระบบนัดหมาย FRS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f8fafc; }
+        
+        .fc { --fc-border-color: #e2e8f0; --fc-daygrid-event-dot-width: 8px; background-color: white; }
+        .fc-header-toolbar { padding: 1.25rem !important; margin-bottom: 0 !important; background-color: #ffffff; }
+        .fc-toolbar-title { font-size: 1.25rem !important; font-weight: 700 !important; color: #1e293b; }
+        .fc-button-primary { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #475569 !important; text-transform: capitalize !important; font-weight: 500 !important; box-shadow: none !important; }
+        .fc-button-primary:hover { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+        .fc-button-active { background-color: #3b82f6 !important; border-color: #3b82f6 !important; color: #ffffff !important; }
+
+        @media (max-width: 640px) {
+            .fc-header-toolbar { padding: 0.75rem !important; flex-wrap: wrap !important; gap: 0.5rem !important; }
+            .fc-toolbar-chunk { display: flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+            .fc-header-toolbar .fc-toolbar-chunk:last-child { display: none !important; }
+            .fc-toolbar-title { font-size: 1rem !important; }
+            .fc-button-primary { padding: 0.35rem 0.6rem !important; font-size: 0.75rem !important; }
+            .fc-addBookingBtn-button { padding: 0.35rem 0.7rem !important; font-size: 0.75rem !important; }
+            .fc-col-header-cell-cushion { padding: 6px 2px !important; font-size: 0.7rem !important; }
+            .fc-daygrid-day-number { padding: 4px !important; font-size: 0.75rem !important; }
+            .fc-event { padding: 1px 3px !important; margin: 1px !important; font-size: 0.72rem !important; border-radius: 4px !important; }
+            .custom-event-time { font-size: 0.62rem !important; }
+            .custom-event-title { font-size: 0.68rem !important; }
+            .fc-timegrid-slot { height: 2.5rem !important; }
+            .fc-timegrid-axis-cushion { font-size: 0.65rem !important; }
+            .add-event-btn { display: none !important; }
+        }
+
+        @media (max-width: 480px) {
+            .fc-addBookingBtn-button { font-size: 0.7rem !important; }
+            .fc-toolbar-title { font-size: 0.9rem !important; }
+        }
+
+        .fc-daygrid-day-frame, .fc-timegrid-slot { cursor: pointer; transition: background-color 0.2s; }
+        .fc-daygrid-day-frame:hover, .fc-timegrid-slot:hover { background-color: #f8fafc; }
+        
+        .fc-event { border: none !important; padding: 2px 4px !important; margin: 2px !important; border-radius: 6px !important; font-size: 0.85rem !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: all 0.2s ease; cursor: pointer; overflow: hidden; }
+        .fc-event:hover { transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); filter: brightness(95%); }
+        .fc-daygrid-day-number { padding: 8px !important; color: #64748b; font-weight: 500; }
+        .fc-col-header-cell-cushion { padding: 10px !important; color: #1e293b; font-weight: 600; text-decoration: none !important; }
+        .fc-timegrid-slot { height: 4rem !important; }
+        .fc-timegrid-axis-cushion { color: #64748b; font-size: 0.75rem; }
+        
+        .custom-event-content { display: flex; flex-direction: column; width: 100%; padding: 2px 4px; }
+        .custom-event-time { font-size: 0.7rem; font-weight: 700; opacity: 0.85; margin-bottom: -2px; }
+        .custom-event-title { font-size: 0.8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .loader { border-top-color: #3b82f6; animation: spinner 1.5s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #64748b; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+        
+        #modalContent::-webkit-scrollbar, #newBookingModalContent::-webkit-scrollbar, #statusListContent::-webkit-scrollbar, #searchResultsList::-webkit-scrollbar { width: 4px; }
+        #modalContent::-webkit-scrollbar-thumb, #newBookingModalContent::-webkit-scrollbar-thumb, #statusListContent::-webkit-scrollbar-thumb, #searchResultsList::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .fc-addBookingBtn-button { background-color: #2563eb !important; border-color: #2563eb !important; color: #ffffff !important; font-weight: 600 !important; border-radius: 0.5rem !important; }
+        .fc-addBookingBtn-button:hover { background-color: #1d4ed8 !important; border-color: #1d4ed8 !important; }
+        @media (max-width: 768px) { .add-event-btn { opacity: 1 !important; background-color: #eff6ff; color: #3b82f6; } }
+
+        @media (max-width: 640px) {
+            .nav-title-text { font-size: 1rem; }
+            #realtimeStatus { padding: 0.4rem 0.7rem; font-size: 0.75rem; border-radius: 0.65rem; }
+        }
+
+        @media (max-width: 640px) { #reportDateFilter { font-size: 0.8rem; } }
+
+        @media (max-width: 480px) {
+            .stat-card { padding: 0.85rem 0.6rem !important; border-radius: 1.25rem !important; }
+            .stat-icon-wrap { padding: 0.55rem !important; border-radius: 0.85rem !important; margin-bottom: 0.5rem !important; }
+            .stat-icon-wrap svg { width: 1.1rem !important; height: 1.1rem !important; }
+            .stat-label { font-size: 0.6rem !important; }
+            .stat-value { font-size: 1.4rem !important; }
+        }
+
+        @media (max-width: 640px) {
+            #eventModal > div, #newBookingModal > div, #statusListModal > div {
+                border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
+                max-height: 92vh !important; width: 100% !important; max-width: 100% !important;
+                margin: 0 !important; position: absolute !important; bottom: 0 !important;
+                border-radius: 1.75rem 1.75rem 0 0 !important;
+            }
+            #eventModal, #newBookingModal, #statusListModal { align-items: flex-end !important; }
+            #actionContainer .flex.flex-wrap { gap: 0.5rem; }
+            #actionContainer button { font-size: 0.8rem !important; padding: 0.6rem 0.5rem !important; }
+        }
+
+        @media (max-width: 640px) {
+            .calendar-wrapper { padding: 0.25rem !important; }
+            .section-header { padding: 1rem !important; }
+        }
+
+        @media (max-width: 640px) {
+            .legend-wrap { gap: 0.5rem !important; }
+            .legend-item { font-size: 0.72rem !important; }
+            .legend-color { width: 9px !important; height: 9px !important; }
+        }
+
+        @media (max-width: 640px) { .hint-bar { font-size: 0.68rem !important; padding: 0.5rem 0.75rem !important; } }
+
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+        
+        .nav-tab {
+            padding: 0.75rem 1.5rem; font-weight: 600; font-size: 0.875rem;
+            color: #64748b; border-bottom: 3px solid transparent; transition: all 0.2s; cursor: pointer;
+        }
+        .nav-tab:hover { color: #3b82f6; background-color: #eff6ff; }
+        .nav-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+        
+        @media (max-width: 640px) { .nav-tab { padding: 0.5rem 0.75rem; font-size: 0.75rem; } }
+
+        .summary-table { width: 100%; border-collapse: collapse; }
+        .summary-table th { background-color: #f1f5f9; padding: 0.75rem; text-align: left; font-weight: 600; font-size: 0.75rem; color: #475569; border-bottom: 2px solid #e2e8f0; }
+        .summary-table td { padding: 0.75rem; font-size: 0.875rem; border-bottom: 1px solid #e2e8f0; }
+        .summary-table tbody tr:hover { background-color: #f8fafc; }
+        
+        @media (max-width: 640px) {
+            .summary-table th, .summary-table td { padding: 0.5rem 0.25rem; font-size: 0.7rem; }
+            .summary-table th { font-size: 0.65rem; }
+        }
+
+        /* Call status card styles */
+        .call-stat-card {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .call-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+
+        @media (max-width: 480px) {
+            .call-stat-card { padding: 0.75rem 0.5rem !important; }
+            .call-stat-card .call-stat-value { font-size: 1.3rem !important; }
+            .call-stat-card .call-stat-label { font-size: 0.58rem !important; }
+        }
+
+        /* More events link */
+        .fc-daygrid-more-link {
+            display: block !important;
+            margin: 1px 2px !important;
+            padding: 2px 4px !important;
+            text-decoration: none !important;
+            cursor: pointer !important;
+        }
+        .fc-daygrid-more-link:hover { opacity: 0.8; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="bg-blue-600 p-2 rounded-xl text-white shadow-lg shadow-blue-200 shrink-0">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                    <span class="nav-title-text text-lg sm:text-xl font-bold text-gray-800 tracking-tight">FRS <span class="text-blue-600 font-medium">System</span></span>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="realtimeStatus" class="flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-500 px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all">
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin"></i>
+                        <span class="hidden sm:inline">กำลังเชื่อมต่อ...</span>
+                        <span class="sm:hidden">กำลังเชื่อม...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="bg-white border-b border-gray-200 sticky top-16 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex overflow-x-auto">
+                <div class="nav-tab active" onclick="switchPage('dashboard')">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-1"></i>
+                    Dashboard
+                </div>
+                <div class="nav-tab" onclick="switchPage('summary')">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i>
+                    สรุปผลการจอง
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        
+        <!-- Dashboard Page -->
+        <div id="dashboardPage" class="page-content active">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 tracking-tight">รายงานประจำวัน</h2>
+                    <p class="text-xs sm:text-sm text-gray-500">สรุปข้อมูลการนัดหมายตามวันที่คุณเลือกด้านขวา</p>
+                </div>
+                <div class="flex items-center gap-3 bg-white border border-gray-200 rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 shadow-sm w-full sm:w-auto hover:border-blue-300 transition-colors">
+                    <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg shrink-0">
+                        <i data-lucide="calendar-search" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </div>
+                    <div class="flex flex-col flex-1 sm:flex-none">
+                        <label class="text-[9px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider">เลือกวันที่ดูรายงาน</label>
+                        <input type="date" id="reportDateFilter" class="text-sm font-bold text-slate-800 outline-none bg-transparent cursor-pointer w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Box -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 mb-5">
+                <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="p-2 bg-purple-50 text-purple-600 rounded-xl">
+                            <i data-lucide="search" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-800">ค้นหาข้อมูล</h3>
+                    </div>
+                    <div class="flex-1 w-full">
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="ค้นหาจาก HN, ชื่อ-นามสกุล, หรือเบอร์โทรศัพท์..." 
+                            class="w-full p-3 rounded-xl border-2 border-gray-200 outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-sm"
+                            oninput="performSearch()"
+                        >
+                    </div>
+                    <button onclick="clearSearch()" class="w-full sm:w-auto bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-3 rounded-xl transition-all flex justify-center items-center gap-2">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                        <span>ล้าง</span>
+                    </button>
+                </div>
+                
+                <div id="searchResults" class="hidden mt-4 pt-4 border-t border-gray-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-gray-700 text-sm">ผลการค้นหา</h4>
+                        <span id="searchCount" class="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full font-bold">0 รายการ</span>
+                    </div>
+                    <div id="searchResultsList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Summary Cards Grid: Appointment Status -->
+            <div class="mb-3">
+                <p class="text-[10px] sm:text-xs uppercase font-bold text-gray-400 tracking-widest mb-2 px-1 flex items-center gap-1.5">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                    สถานะนัดหมาย
+                </p>
+                <div class="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">
+                    <div onclick="showStatusList('ทั้งหมด')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-blue-50 text-blue-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="users" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1 leading-tight">ทั้งหมด<br class="sm:hidden">(รายวัน)</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statTotal">-</h3>
+                    </div>
+                    <div onclick="showStatusList('มาแล้ว')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-emerald-50 text-emerald-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="check-circle" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1">มาแล้ว</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statArrived">-</h3>
+                    </div>
+                    <div onclick="showStatusList('ยังไม่มา')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-amber-50 text-amber-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="clock" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1">ยังไม่มา</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statUpcoming">-</h3>
+                    </div>
+                    <div onclick="showStatusList('เลื่อนนัด')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-indigo-50 text-indigo-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="calendar-days" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1">เลื่อนนัด</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statRescheduled">-</h3>
+                    </div>
+                    <div onclick="showStatusList('ไม่มาตามนัด')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-rose-50 text-rose-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="user-x" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1 leading-tight">ไม่มา<br class="sm:hidden">ตามนัด</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statNoShow">-</h3>
+                    </div>
+                    <div onclick="showStatusList('ยกเลิกนัด')" class="stat-card cursor-pointer hover:-translate-y-1 bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:shadow-md transition-all">
+                        <div class="stat-icon-wrap p-2 sm:p-3 bg-slate-100 text-slate-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="x-circle" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1">ยกเลิกนัด</p>
+                        <h3 class="stat-value text-xl sm:text-2xl font-bold text-gray-800" id="statCancelled">-</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Call Status Summary Cards ===== -->
+            <div class="mb-5 sm:mb-8">
+                <p class="text-[10px] sm:text-xs uppercase font-bold text-gray-400 tracking-widest mb-2 px-1 flex items-center gap-1.5">
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                    สถานะการโทรยืนยัน (เฉพาะวันที่เลือก)
+                </p>
+                <div class="grid grid-cols-3 gap-2 sm:gap-4">
+
+                    <!-- ยังไม่โทรคอนเฟิม -->
+                    <div onclick="showCallStatusList('ยังไม่โทรคอนเฟิม')"
+                         class="call-stat-card bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center text-center">
+                        <div class="p-2 sm:p-3 bg-slate-100 text-slate-500 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="phone-missed" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="call-stat-label text-[8px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5 sm:mb-1 leading-tight">ยังไม่<br class="sm:hidden">โทรคอนเฟิม</p>
+                        <h3 class="call-stat-value text-xl sm:text-2xl font-bold text-slate-600" id="statCallNotYet">-</h3>
+                    </div>
+
+                    <!-- คอนเฟิมนัดแล้ว -->
+                    <div onclick="showCallStatusList('คอนเฟิมนัดแล้ว')"
+                         class="call-stat-card bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-emerald-100 flex flex-col items-center text-center">
+                        <div class="p-2 sm:p-3 bg-emerald-50 text-emerald-600 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="phone-incoming" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="call-stat-label text-[8px] sm:text-[10px] uppercase font-bold text-emerald-400 tracking-wider mb-0.5 sm:mb-1 leading-tight">คอนเฟิม<br class="sm:hidden">นัดแล้ว</p>
+                        <h3 class="call-stat-value text-xl sm:text-2xl font-bold text-emerald-600" id="statCallConfirmed">-</h3>
+                    </div>
+
+                    <!-- ไม่รับสายรอโทรใหม่ -->
+                    <div onclick="showCallStatusList('ไม่รับสายรอโทรใหม่')"
+                         class="call-stat-card bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-amber-100 flex flex-col items-center text-center">
+                        <div class="p-2 sm:p-3 bg-amber-50 text-amber-500 rounded-xl sm:rounded-2xl mb-2 sm:mb-3">
+                            <i data-lucide="phone-off" class="w-4 h-4 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <p class="call-stat-label text-[8px] sm:text-[10px] uppercase font-bold text-amber-400 tracking-wider mb-0.5 sm:mb-1 leading-tight">ไม่รับสาย<br class="sm:hidden">รอโทรใหม่</p>
+                        <h3 class="call-stat-value text-xl sm:text-2xl font-bold text-amber-500" id="statCallNoAnswer">-</h3>
+                    </div>
+
+                </div>
+            </div>
+            <!-- ===== End Call Status Summary Cards ===== -->
+
+            <div class="bg-white rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                <div class="section-header px-4 sm:px-6 py-3 sm:py-4 bg-white border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600"></i>
+                        <h2 class="font-bold text-gray-800 text-sm sm:text-base">ตารางนัดหมาย</h2>
+                    </div>
+                    <div class="legend-wrap flex flex-wrap gap-2 sm:gap-4">
+                        <div class="legend-item"><div class="legend-color bg-blue-500"></div> ยังไม่มา</div>
+                        <div class="legend-item"><div class="legend-color bg-yellow-500"></div> มาแล้ว</div>
+                        <div class="legend-item"><div class="legend-color bg-indigo-500"></div> เลื่อนนัด</div>
+                        <div class="legend-item"><div class="legend-color bg-red-400"></div> ไม่มานัด</div>
+                        <div class="legend-item"><div class="legend-color bg-red-800"></div> ยกเลิก</div>
+                    </div>
+                </div>
+                <div class="hint-bar px-4 sm:px-6 py-2 bg-blue-50 border-b border-blue-100 text-blue-700 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                    <span class="hidden sm:inline">เคล็ดลับ: คุณสามารถเพิ่มคิวใหม่ได้ง่ายๆ เพียงแค่ "คลิก" ไปยังวันที่บนปฏิทินด้านล่าง</span>
+                    <span class="sm:hidden">กด "คลิก" วันที่บนปฏิทิน หรือกดปุ่ม "+ เพิ่มคิวใหม่" เพื่อเพิ่มนัดหมาย</span>
+                </div>
+                <div id="calendar" class="calendar-wrapper p-1 sm:p-2 md:p-4"></div>
+            </div>
+        </div>
+
+        <!-- Summary Page -->
+        <div id="summaryPage" class="page-content">
+            <div class="mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800 tracking-tight mb-2">สรุปผลการจอง</h2>
+                <p class="text-xs sm:text-sm text-gray-500">รายงานสรุปการนัดหมายแยกตามช่วงเวลาและผู้นัด</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-6">
+                <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+                    <div class="flex-1 w-full sm:w-auto">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">วันที่เริ่มต้น</label>
+                        <input type="date" id="summaryStartDate" class="w-full p-2.5 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex-1 w-full sm:w-auto">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">วันที่สิ้นสุด</label>
+                        <input type="date" id="summaryEndDate" class="w-full p-2.5 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <button onclick="generateSummary()" class="w-full sm:w-auto bg-blue-600 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-blue-700 transition-all flex justify-center items-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        สร้างรายงาน
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-blue-600"></i>
+                    สรุปรวมตามช่วงเวลา
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl">
+                        <p class="text-xs text-blue-600 font-bold mb-1">นัดรวมทั้งหมด</p>
+                        <p class="text-2xl font-bold text-blue-700" id="summaryTotalAll">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-xl">
+                        <p class="text-xs text-emerald-600 font-bold mb-1">มาแล้ว</p>
+                        <p class="text-2xl font-bold text-emerald-700" id="summaryTotalArrived">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-4 rounded-xl">
+                        <p class="text-xs text-amber-600 font-bold mb-1">ยังไม่มา</p>
+                        <p class="text-2xl font-bold text-amber-700" id="summaryTotalUpcoming">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 p-4 rounded-xl">
+                        <p class="text-xs text-indigo-600 font-bold mb-1">เลื่อนนัด</p>
+                        <p class="text-2xl font-bold text-indigo-700" id="summaryTotalRescheduled">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-rose-50 to-rose-100 p-4 rounded-xl">
+                        <p class="text-xs text-rose-600 font-bold mb-1">ไม่มาตามนัด</p>
+                        <p class="text-2xl font-bold text-rose-700" id="summaryTotalNoShow">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded-xl">
+                        <p class="text-xs text-slate-600 font-bold mb-1">ยกเลิกนัด</p>
+                        <p class="text-2xl font-bold text-slate-700" id="summaryTotalCancelled">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-4 sm:px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i data-lucide="users-2" class="w-5 h-5 text-blue-600"></i>
+                        ผลการนัดแยกตามผู้นัด
+                    </h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="summary-table">
+                        <thead>
+                            <tr>
+                                <th class="text-left">ชื่อผู้นัด</th>
+                                <th class="text-center">นัดทั้งหมด</th>
+                                <th class="text-center">มาแล้ว</th>
+                                <th class="text-center">ยังไม่มา</th>
+                                <th class="text-center">เลื่อนนัด</th>
+                                <th class="text-center">ไม่มานัด</th>
+                                <th class="text-center">ยกเลิก</th>
+                                <th class="text-center">% มาแล้ว</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookerTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center text-gray-400 py-8">
+                                    กรุณาเลือกช่วงวันที่และกดปุ่ม "สร้างรายงาน"
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Event Detail -->
+    <div id="eventModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[100] p-0 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[2rem] sm:max-w-md w-full p-6 sm:p-8 shadow-2xl modal-content scale-95 opacity-0 transform transition-all duration-300 flex flex-col max-h-[90vh] sm:max-h-[90vh]">
+            <div class="flex justify-between items-start mb-6 shrink-0">
+                <div id="statusBadge" class="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest">STATUS</div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="space-y-6 text-slate-800 overflow-y-auto pr-2 pb-2 flex-1"></div>
+            <div class="mt-4 pt-4 border-t border-slate-100 shrink-0" id="actionContainer"></div>
+        </div>
+    </div>
+
+    <!-- Modal: New Booking -->
+    <div id="newBookingModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[100] p-0 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[2rem] sm:max-w-md w-full p-6 sm:p-8 shadow-2xl modal-content scale-95 opacity-0 transform transition-all duration-300 flex flex-col max-h-[92vh] sm:max-h-[90vh]">
+            <div class="flex justify-between items-start mb-4 shrink-0">
+                <div class="flex items-center gap-3 text-blue-600">
+                    <div class="p-2 bg-blue-100 rounded-xl"><i data-lucide="calendar-plus" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800">เพิ่มคิวนัดหมายใหม่</h3>
+                </div>
+                <button onclick="closeNewBookingModal()" class="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="newBookingModalContent" class="overflow-y-auto pr-1 sm:pr-2 pb-2 flex-1">
+                <form id="newBookingForm" class="space-y-3 sm:space-y-4 text-sm mt-2">
+                    <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">วันที่ <span class="text-red-500">*</span></label>
+                            <input type="date" id="nbDate" name="bookingDate" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm" required readonly>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">เวลา <span class="text-red-500">*</span></label>
+                            <select id="nbTime" name="bookingTime" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-xs sm:text-sm" required>
+                                <option value="">เลือกเวลา</option>
+                                <option value="11:00">11:00</option>
+                                <option value="12:00">12:00</option>
+                                <option value="13:00">13:00</option>
+                                <option value="14:00">14:00</option>
+                                <option value="15:00">15:00</option>
+                                <option value="16:00">16:00</option>
+                                <option value="17:00">17:00</option>
+                                <option value="18:00">18:00</option>
+                                <option value="19:00">19:00</option>
+                                <option value="20:00">20:00</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">เลขที่ HN (ถ้ามี)</label>
+                        <input type="text" id="hnInput" name="hn" oninput="checkDuplicateHN()" onblur="checkDuplicateHN()" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-xs sm:text-sm" placeholder="เช่น HN12345">
+                        <div id="hnWarning" class="hidden mt-2 p-2.5 sm:p-3 rounded-xl text-sm transition-all">
+                            <div class="flex items-start gap-2">
+                                <i id="hnWarningIcon" data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                                <div class="w-full overflow-hidden">
+                                    <span id="hnWarningTitle" class="font-bold block mb-1 text-xs sm:text-sm"></span>
+                                    <div id="hnWarningDetails" class="space-y-1.5 mt-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">ชื่อ-นามสกุลลูกค้า <span class="text-red-500">*</span></label>
+                        <input type="text" name="customerName" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-xs sm:text-sm" placeholder="ระบุชื่อผู้รับบริการ" required>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+                        <input type="tel" name="phoneNumber" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-xs sm:text-sm" placeholder="08x-xxx-xxxx" required>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">หัตถการ <span class="text-red-500">*</span></label>
+                        <input type="text" name="procedure" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-xs sm:text-sm" placeholder="ระบุบริการที่ต้องการรับ" required>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1 text-xs sm:text-sm">ชื่อผู้นัด</label>
+                        <input type="text" name="bookerName" class="w-full p-2 sm:p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 text-xs sm:text-sm" placeholder="ชื่อผู้ดำเนินการจอง">
+                    </div>
+                </form>
+            </div>
+            <div class="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="submitNewBooking()" id="btnSubmitNewBooking" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-all flex justify-center items-center gap-2 active:scale-95 shadow-md shadow-blue-200 text-sm sm:text-base">
+                    <span>ยืนยันการจองคิวใหม่</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Status List -->
+    <div id="statusListModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[110] p-0 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[2rem] sm:max-w-md w-full p-6 sm:p-8 shadow-2xl modal-content scale-95 opacity-0 transform transition-all duration-300 flex flex-col max-h-[92vh] sm:max-h-[90vh]">
+            <div class="flex justify-between items-start mb-4 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="statusListIcon" class="p-2 rounded-xl"><i data-lucide="users" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800" id="statusListTitle">รายชื่อ</h3>
+                </div>
+                <button onclick="closeStatusListModal()" class="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="statusListContent" class="overflow-y-auto pr-1 sm:pr-2 pb-2 flex-1 space-y-2 sm:space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Next Booking -->
+    <div id="nextBookingModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[100] p-0 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[2rem] sm:max-w-sm w-full p-6 sm:p-8 shadow-2xl modal-content scale-95 opacity-0 transform transition-all duration-300 flex flex-col max-h-[92vh] sm:max-h-[80vh]">
+            <div class="flex justify-between items-start mb-5 shrink-0">
+                <div class="flex items-center gap-3 text-teal-600">
+                    <div class="p-2 bg-teal-100 rounded-xl"><i data-lucide="calendar-plus" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800">จองครั้งถัดไป</h3>
+                </div>
+                <button onclick="closeNextBookingModal()" class="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Patient info summary -->
+            <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 mb-5 shrink-0">
+                <p class="text-[10px] uppercase font-bold text-teal-500 tracking-wider mb-1.5 flex items-center gap-1">
+                    <i data-lucide="user" class="w-3 h-3"></i> ผู้รับบริการ
+                </p>
+                <p class="font-bold text-slate-800 text-base mb-0.5" id="nbNextPatientName">-</p>
+                <p class="text-xs font-bold text-teal-600 mb-1" id="nbNextPatientHN">-</p>
+                <p class="text-xs text-slate-500 truncate" id="nbNextPatientProc">-</p>
+            </div>
+
+            <!-- Date & Time picker -->
+            <div class="space-y-4 flex-1">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-2 text-sm flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="w-4 h-4 text-teal-500"></i>
+                        วันที่นัดครั้งถัดไป <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" id="nbNextDate"
+                        class="w-full p-3 rounded-xl border-2 border-slate-200 outline-none focus:ring-2 focus:ring-teal-400 focus:border-teal-400 text-sm font-bold text-slate-800 bg-white cursor-pointer">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-2 text-sm flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-4 h-4 text-teal-500"></i>
+                        เวลา <span class="text-red-500">*</span>
+                    </label>
+                    <select id="nbNextTime"
+                        class="w-full p-3 rounded-xl border-2 border-slate-200 outline-none focus:ring-2 focus:ring-teal-400 focus:border-teal-400 text-sm font-bold text-slate-800 bg-white">
+                        <option value="">เลือกเวลา</option>
+                        <option value="11:00">11:00</option>
+                        <option value="12:00">12:00</option>
+                        <option value="13:00">13:00</option>
+                        <option value="14:00">14:00</option>
+                        <option value="15:00">15:00</option>
+                        <option value="16:00">16:00</option>
+                        <option value="17:00">17:00</option>
+                        <option value="18:00">18:00</option>
+                        <option value="19:00">19:00</option>
+                        <option value="20:00">20:00</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-2 text-sm flex items-center gap-1.5">
+                        <i data-lucide="activity" class="w-4 h-4 text-teal-500"></i>
+                        หัตถการ <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="nbNextProc"
+                        placeholder="ระบุบริการที่ต้องการรับ"
+                        class="w-full p-3 rounded-xl border-2 border-slate-200 outline-none focus:ring-2 focus:ring-teal-400 focus:border-teal-400 text-sm text-slate-800 bg-white">
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 shrink-0 flex gap-2">
+                <button onclick="closeNextBookingModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl transition-all text-sm">
+                    ยกเลิก
+                </button>
+                <button onclick="submitNextBooking()" id="btnSubmitNextBooking"
+                    class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-all flex justify-center items-center gap-2 active:scale-95 shadow-md shadow-teal-200 text-sm">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                    <span>ยืนยันการจอง</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeFirestore, collection, addDoc, updateDoc, doc, onSnapshot, query, serverTimestamp, memoryLocalCache } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeL6nav9tAGInkJYv7FUdfBdC_JHEBNCo",
+            authDomain: "frs-clinic-booking.firebaseapp.com",
+            projectId: "frs-clinic-booking",
+            storageBucket: "frs-clinic-booking.firebasestorage.app",
+            messagingSenderId: "924081086827",
+            appId: "1:924081086827:web:f823d3fa15ea3ac7506c2e",
+            measurementId: "G-855MSZS3E9"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = initializeFirestore(app, {
+            experimentalForceLongPolling: true,
+            localCache: memoryLocalCache()
+        });
+        
+        const COLLECTION_NAME = "bookings";
+
+        let calendar;
+        let allData = [];
+        let currentRowId = null; 
+        let currentEventProps = null; 
+        let currentReportData = [];
+
+        function getTodayLocalString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function isClosedStatus(status) {
+            return status === 'ยกเลิกนัด' || status === 'เลื่อนนัด' || status === 'ไม่มาตามนัด';
+        }
+
+        window.switchPage = function(pageName) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            if (pageName === 'dashboard') {
+                document.getElementById('dashboardPage').classList.add('active');
+                document.querySelector('.nav-tab:nth-child(1)').classList.add('active');
+            } else if (pageName === 'summary') {
+                document.getElementById('summaryPage').classList.add('active');
+                document.querySelector('.nav-tab:nth-child(2)').classList.add('active');
+            }
+            initIcons();
+        }
+
+        window.performSearch = function() {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const searchResults = document.getElementById('searchResults');
+            const searchResultsList = document.getElementById('searchResultsList');
+            const searchCount = document.getElementById('searchCount');
+            if (searchTerm === '') { searchResults.classList.add('hidden'); return; }
+            const results = allData.filter(item => {
+                const hn = (item["HN"] || '').toString().toLowerCase();
+                const name = (item["ชื่อลูกค้า"] || '').toString().toLowerCase();
+                const phone = (item["เบอร์โทรศัพท์"] || '').toString().toLowerCase();
+                return hn.includes(searchTerm) || name.includes(searchTerm) || phone.includes(searchTerm);
+            });
+            searchResults.classList.remove('hidden');
+            searchCount.textContent = `${results.length} รายการ`;
+            if (results.length === 0) {
+                searchResultsList.innerHTML = '<div class="text-center py-8 text-gray-400 text-sm">ไม่พบข้อมูลที่ค้นหา</div>';
+            } else {
+                results.sort((a, b) => {
+                    const dateA = a["วันที่นัด"] + ' ' + (a["เวลานัด"] || '00:00');
+                    const dateB = b["วันที่นัด"] + ' ' + (b["เวลานัด"] || '00:00');
+                    return dateB.localeCompare(dateA);
+                });
+                searchResultsList.innerHTML = results.map(item => {
+                    const status = item["สถานะ"] || 'ยังไม่มา';
+                    let statusColor = 'bg-blue-100 text-blue-700';
+                    if (status === 'มาแล้ว') statusColor = 'bg-emerald-100 text-emerald-700';
+                    else if (status === 'เลื่อนนัด') statusColor = 'bg-indigo-100 text-indigo-700';
+                    else if (status === 'ไม่มาตามนัด') statusColor = 'bg-rose-100 text-rose-700';
+                    else if (status === 'ยกเลิกนัด') statusColor = 'bg-red-200 text-red-800';
+                    const dateStr = item["วันที่นัด"] || '-';
+                    const timeStr = item["เวลานัด"] || '-';
+                    let displayDate = dateStr;
+                    if (dateStr !== '-') {
+                        const parts = dateStr.split('-');
+                        if (parts.length === 3) displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                    }
+                    return `
+                        <div class="bg-gradient-to-r from-slate-50 to-white p-4 rounded-xl border-2 border-gray-100 hover:border-purple-300 transition-all cursor-pointer" onclick="showSearchResultDetail('${item.rowId}')">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-gray-800 text-base mb-1">${item["ชื่อลูกค้า"] || 'ไม่มีชื่อ'}</h5>
+                                    <div class="flex flex-wrap gap-2 text-xs">
+                                        <span class="bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-bold">
+                                            <i data-lucide="hash" class="w-3 h-3 inline pb-0.5"></i> ${item["HN"] || 'ไม่มี HN'}
+                                        </span>
+                                        <span class="bg-gray-50 text-gray-700 px-2 py-1 rounded-lg font-medium">
+                                            <i data-lucide="phone" class="w-3 h-3 inline pb-0.5"></i> ${item["เบอร์โทรศัพท์"] || '-'}
+                                        </span>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${statusColor} whitespace-nowrap ml-2">${status}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-sm text-gray-600 pt-2 border-t border-gray-100">
+                                <span class="font-semibold"><i data-lucide="calendar" class="w-3.5 h-3.5 inline pb-0.5"></i> ${displayDate}</span>
+                                <span class="font-semibold"><i data-lucide="clock" class="w-3.5 h-3.5 inline pb-0.5"></i> ${timeStr}</span>
+                            </div>
+                            <div class="mt-2 text-xs text-gray-500 truncate">
+                                <i data-lucide="activity" class="w-3.5 h-3.5 inline pb-0.5"></i> ${item["หัตถการ"] || '-'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            initIcons();
+        }
+
+        window.clearSearch = function() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchResults').classList.add('hidden');
+            document.getElementById('searchResultsList').innerHTML = '';
+        }
+
+        window.showSearchResultDetail = function(rowId) {
+            const item = allData.find(d => d.rowId === rowId);
+            if (!item) return;
+            const props = {
+                rowId: rowId,
+                name: item["ชื่อลูกค้า"],
+                hn: item["HN"],
+                phone: item["เบอร์โทรศัพท์"],
+                proc: item["หัตถการ"] || '-',
+                booker: item["ชื่อผู้นัด"],
+                status: item["สถานะ"],
+                cancelNote: item["สาเหตุยกเลิก"] || '',
+                callStatus: item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม',
+                dateStr: item["วันที่นัด"],
+                timeStr: item["เวลานัด"] || '00:00'
+            };
+            window.showDetails(props);
+        }
+
+        window.generateSummary = function() {
+            const startDate = document.getElementById('summaryStartDate').value;
+            const endDate = document.getElementById('summaryEndDate').value;
+            if (!startDate || !endDate) { alert('กรุณาเลือกวันที่เริ่มต้นและสิ้นสุด'); return; }
+            if (startDate > endDate) { alert('วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด'); return; }
+            const filteredData = allData.filter(item => {
+                const bookingDate = item["วันที่นัด"];
+                if (!bookingDate) return false;
+                return bookingDate >= startDate && bookingDate <= endDate;
+            });
+            document.getElementById('summaryTotalAll').textContent = filteredData.length;
+            document.getElementById('summaryTotalArrived').textContent = filteredData.filter(item => item["สถานะ"] === "มาแล้ว").length;
+            document.getElementById('summaryTotalUpcoming').textContent = filteredData.filter(item => item["สถานะ"] === "ยังไม่มา").length;
+            document.getElementById('summaryTotalRescheduled').textContent = filteredData.filter(item => item["สถานะ"] === "เลื่อนนัด").length;
+            document.getElementById('summaryTotalNoShow').textContent = filteredData.filter(item => item["สถานะ"] === "ไม่มาตามนัด").length;
+            document.getElementById('summaryTotalCancelled').textContent = filteredData.filter(item => item["สถานะ"] === "ยกเลิกนัด").length;
+            const bookerStats = {};
+            filteredData.forEach(item => {
+                const bookerName = item["ชื่อผู้นัด"] || 'ไม่ระบุ';
+                if (!bookerStats[bookerName]) {
+                    bookerStats[bookerName] = { total: 0, arrived: 0, upcoming: 0, rescheduled: 0, noShow: 0, cancelled: 0 };
+                }
+                bookerStats[bookerName].total++;
+                const status = item["สถานะ"];
+                if (status === "มาแล้ว") bookerStats[bookerName].arrived++;
+                else if (status === "ยังไม่มา") bookerStats[bookerName].upcoming++;
+                else if (status === "เลื่อนนัด") bookerStats[bookerName].rescheduled++;
+                else if (status === "ไม่มาตามนัด") bookerStats[bookerName].noShow++;
+                else if (status === "ยกเลิกนัด") bookerStats[bookerName].cancelled++;
+            });
+            const tbody = document.getElementById('bookerTableBody');
+            if (Object.keys(bookerStats).length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-8">ไม่พบข้อมูลในช่วงเวลาที่เลือก</td></tr>';
+            } else {
+                let html = '';
+                Object.keys(bookerStats).sort().forEach(bookerName => {
+                    const stats = bookerStats[bookerName];
+                    const arrivedPercent = stats.total > 0 ? ((stats.arrived / stats.total) * 100).toFixed(1) : '0.0';
+                    html += `
+                        <tr>
+                            <td class="font-bold text-gray-800">${bookerName}</td>
+                            <td class="text-center font-bold text-blue-600">${stats.total}</td>
+                            <td class="text-center text-emerald-600">${stats.arrived}</td>
+                            <td class="text-center text-amber-600">${stats.upcoming}</td>
+                            <td class="text-center text-indigo-600">${stats.rescheduled}</td>
+                            <td class="text-center text-rose-600">${stats.noShow}</td>
+                            <td class="text-center text-slate-600">${stats.cancelled}</td>
+                            <td class="text-center">
+                                <span class="inline-block px-2 py-1 rounded-full text-xs font-bold ${parseFloat(arrivedPercent) >= 70 ? 'bg-emerald-100 text-emerald-700' : parseFloat(arrivedPercent) >= 50 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">
+                                    ${arrivedPercent}%
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+            initIcons();
+        }
+
+        function initIcons() {
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            initIcons();
+            initDateFilter();
+            initSummaryDateFilter();
+            initCalendar();
+            try {
+                await signInAnonymously(auth);
+                setupRealtimeListener();
+            } catch (error) {
+                console.warn("Firebase Auth Error:", error);
+                setupRealtimeListener();
+            }
+        });
+
+        function initSummaryDateFilter() {
+            const today = new Date();
+            const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            document.getElementById('summaryStartDate').value = firstDayOfMonth.toISOString().split('T')[0];
+            document.getElementById('summaryEndDate').value = getTodayLocalString();
+        }
+
+        function initDateFilter() {
+            const dateFilter = document.getElementById('reportDateFilter');
+            dateFilter.value = getTodayLocalString();
+            dateFilter.addEventListener('change', function() {
+                updateDashboard(allData);
+                if (calendar) calendar.gotoDate(this.value);
+            });
+        }
+
+        function initCalendar() {
+            const calendarEl = document.getElementById('calendar');
+            const isMobile = window.innerWidth < 640;
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: isMobile ? 'dayGridMonth' : 'dayGridMonth',
+                locale: 'th',
+                firstDay: 1,
+                customButtons: {
+                    addBookingBtn: {
+                        text: isMobile ? '+ เพิ่มคิว' : '+ เพิ่มคิวใหม่',
+                        click: function() { handleDateClick({ dateStr: getTodayLocalString() }); }
+                    }
+                },
+                headerToolbar: isMobile
+                    ? { left: 'prev,next', center: 'title', right: 'addBookingBtn' }
+                    : { left: 'prev,next today addBookingBtn', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
+                buttonText: { today: 'วันนี้', month: 'เดือน', week: 'สัปดาห์', day: 'วัน' },
+                slotMinTime: '11:00:00', slotMaxTime: '21:00:00', allDaySlot: false,
+                expandRows: true, stickyHeaderDates: true, nowIndicator: true,
+                events: [],
+                eventContent: function(arg) {
+                    return {
+                        html: `<div class="custom-event-content" style="color: ${arg.event.textColor || '#ffffff'};">
+                                <span class="custom-event-time">${arg.timeText}</span>
+                                <span class="custom-event-title">${arg.event.title}</span>
+                               </div>`
+                    };
+                },
+                eventClick: (info) => window.showDetails(info.event.extendedProps),
+                dateClick: function(info) { handleDateClick(info); },
+                dayCellDidMount: function(arg) {
+                    const todayStr = getTodayLocalString();
+                    const cellYear = arg.date.getFullYear();
+                    const cellMonth = String(arg.date.getMonth() + 1).padStart(2, '0');
+                    const cellDay = String(arg.date.getDate()).padStart(2, '0');
+                    const cellDateStr = `${cellYear}-${cellMonth}-${cellDay}`;
+                    if (cellDateStr >= todayStr) {
+                        let addIcon = document.createElement('div');
+                        addIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
+                        addIcon.className = 'add-event-btn absolute top-1 right-1 w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center opacity-0 transition-all duration-200 hover:bg-blue-600 hover:text-white shadow-sm z-10 cursor-pointer';
+                        addIcon.title = 'เพิ่มนัดหมาย';
+                        let frame = arg.el.querySelector('.fc-daygrid-day-frame');
+                        if (frame) {
+                            frame.classList.add('relative');
+                            frame.appendChild(addIcon);
+                            frame.addEventListener('mouseenter', () => addIcon.classList.remove('opacity-0'));
+                            frame.addEventListener('mouseleave', () => addIcon.classList.add('opacity-0'));
+                            addIcon.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                handleDateClick({ dateStr: cellDateStr });
+                            });
+                        }
+                    }
+                },
+                height: 'auto', displayEventTime: true,
+                eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                dayMaxEvents: 10,
+                moreLinkClassNames: 'fc-more-link-custom',
+                moreLinkContent: function(args) {
+                    return { html: `<span class="text-[10px] sm:text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">+${args.num} รายการ</span>` };
+                },
+                moreLinkClick: function(info) {
+                    const dateStr = `${info.date.getFullYear()}-${String(info.date.getMonth()+1).padStart(2,'0')}-${String(info.date.getDate()).padStart(2,'0')}`;
+                    showDayAllEvents(dateStr);
+                    return 'none';
+                }
+            });
+            calendar.render();
+        }
+
+        function setupRealtimeListener() {
+            const q = query(collection(db, COLLECTION_NAME));
+            onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+                const statusBtn = document.getElementById('realtimeStatus');
+                if (snapshot.metadata.fromCache) {
+                    statusBtn.innerHTML = `<i data-lucide="wifi-off" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i><span class="hidden sm:inline">ออฟไลน์ (อ่านจากแคช)</span><span class="sm:hidden">ออฟไลน์</span>`;
+                    statusBtn.className = "flex items-center gap-1.5 sm:gap-2 bg-amber-50 text-amber-600 px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all";
+                } else {
+                    statusBtn.innerHTML = `<span class="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-emerald-500"></span></span><span class="hidden sm:inline">เชื่อมต่อแล้ว (Real-time)</span><span class="sm:hidden">เชื่อมต่อแล้ว</span>`;
+                    statusBtn.className = "flex items-center gap-1.5 sm:gap-2 bg-emerald-50 text-emerald-600 px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all";
+                }
+                initIcons();
+                const newData = [];
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    newData.push({
+                        rowId: doc.id,
+                        "วันที่นัด": data.bookingDate,
+                        "เวลานัด": data.bookingTime,
+                        "หัตถการ": data.procedure,
+                        "สถานะ": data.status || "ยังไม่มา",
+                        "ชื่อลูกค้า": data.customerName,
+                        "HN": data.hn,
+                        "เบอร์โทรศัพท์": data.phoneNumber,
+                        "ชื่อผู้นัด": data.bookerName,
+                        "สาเหตุยกเลิก": data.cancelNote || '',
+                        "สถานะโทร": data.callStatus || 'ยังไม่โทรคอนเฟิม'
+                    });
+                });
+                allData = newData;
+                updateDashboard(allData);
+            }, (error) => {
+                console.error("Firebase Error: ", error);
+                const statusBtn = document.getElementById('realtimeStatus');
+                statusBtn.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i><span class="hidden sm:inline">เชื่อมต่อล้มเหลว</span><span class="sm:hidden">ล้มเหลว</span>`;
+                statusBtn.className = "flex items-center gap-1.5 sm:gap-2 bg-red-50 text-red-600 px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all";
+                initIcons();
+            });
+        }
+
+        function handleDateClick(info) {
+            const clickedDateStr = info.dateStr.split('T')[0];
+            const todayStr = getTodayLocalString();
+            if (clickedDateStr < todayStr) {
+                alert("ไม่อนุญาตให้ทำรายการย้อนหลังวันที่ปัจจุบันได้ครับ");
+                return;
+            }
+            document.getElementById('nbDate').value = clickedDateStr;
+            if (info.dateStr.includes('T')) {
+                const timeStr = info.dateStr.split('T')[1].substring(0, 5);
+                document.getElementById('nbTime').value = timeStr;
+            } else {
+                document.getElementById('nbTime').value = '';
+            }
+            const modal = document.getElementById('newBookingModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+            initIcons();
+        }
+
+        window.closeNewBookingModal = function() {
+            const modal = document.getElementById('newBookingModal');
+            modal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('newBookingForm').reset();
+                document.getElementById('hnWarning').classList.add('hidden');
+                const hnInputEl = document.getElementById('hnInput');
+                if (hnInputEl) {
+                    hnInputEl.classList.remove('border-red-400', 'bg-red-50', 'border-amber-400', 'focus:ring-red-400', 'focus:border-red-400');
+                    hnInputEl.classList.add('border-slate-200');
+                }
+                const submitBtn = document.getElementById('btnSubmitNewBooking');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }, 300);
+        }
+
+        function getHNDuplicates(hnValue, dateValue, excludeRowId = null) {
+            if (!hnValue || !dateValue || !allData || allData.length === 0) return [];
+            return allData.filter(item => {
+                if (excludeRowId && item.rowId === excludeRowId) return false;
+                const hn = item["HN"];
+                if (!hn || String(hn).trim().toLowerCase() !== hnValue.toLowerCase()) return false;
+                if (isClosedStatus(item["สถานะ"] || '')) return false;
+                return item["วันที่นัด"] === dateValue;
+            });
+        }
+
+        window.checkDuplicateHN = function() {
+            const dateInput = document.getElementById('nbDate').value;
+            const hnInputEl = document.getElementById('hnInput');
+            const hnValue = hnInputEl.value.trim();
+            const warningDiv = document.getElementById('hnWarning');
+            const detailsDiv = document.getElementById('hnWarningDetails');
+            const warningTitle = document.getElementById('hnWarningTitle');
+            const warningIcon = document.getElementById('hnWarningIcon');
+            const submitBtn = document.getElementById('btnSubmitNewBooking');
+            if (!hnValue || !dateInput) {
+                warningDiv.classList.add('hidden');
+                hnInputEl.classList.remove('border-red-400', 'border-amber-400', 'bg-red-50');
+                hnInputEl.classList.add('border-slate-200');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+            const duplicates = getHNDuplicates(hnValue, dateInput);
+            if (duplicates.length > 0) {
+                let html = '';
+                duplicates.forEach(dup => {
+                    const name = dup["ชื่อลูกค้า"] || '-';
+                    const proc = dup["หัตถการ"] || '-';
+                    const status = dup["สถานะ"] || 'ยังไม่มา';
+                    const timePart = dup["เวลานัด"] || '??:??';
+                    html += `<div class="bg-red-100/70 p-2 rounded text-[11px] sm:text-xs text-red-900 border border-red-200">
+                                <div class="flex justify-between items-center mb-0.5">
+                                    <span class="font-bold text-red-700"><i data-lucide="clock" class="w-3 h-3 inline pb-0.5"></i> ${timePart} น.</span>
+                                    <span class="bg-white/60 px-1.5 py-0.5 rounded shadow-sm text-[10px] font-bold text-red-800">${status}</span>
+                                </div>
+                                <div class="truncate text-red-800"><i data-lucide="user" class="w-3 h-3 inline pb-0.5"></i> ${name}</div>
+                                <div class="truncate text-red-800"><i data-lucide="activity" class="w-3 h-3 inline pb-0.5"></i> ${proc}</div>
+                             </div>`;
+                });
+                detailsDiv.innerHTML = html;
+                warningDiv.className = 'mt-2 p-2.5 sm:p-3 bg-red-50 border border-red-300 rounded-xl text-sm transition-all';
+                warningTitle.textContent = `❌ ไม่สามารถลงทะเบียนได้! HN นี้มีนัดหมายในวันเดียวกันอยู่แล้ว`;
+                warningTitle.className = 'font-bold block mb-1 text-xs sm:text-sm text-red-700';
+                warningIcon.setAttribute('data-lucide', 'ban');
+                warningIcon.className = 'w-4 h-4 mt-0.5 shrink-0 text-red-600';
+                warningDiv.classList.remove('hidden');
+                hnInputEl.classList.remove('border-slate-200', 'border-amber-400');
+                hnInputEl.classList.add('border-red-400', 'bg-red-50', 'focus:ring-red-400', 'focus:border-red-400');
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                initIcons();
+            } else {
+                warningDiv.classList.add('hidden');
+                hnInputEl.classList.remove('border-red-400', 'bg-red-50', 'border-amber-400', 'focus:ring-red-400', 'focus:border-red-400');
+                hnInputEl.classList.add('border-slate-200');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        window.submitNewBooking = async function() {
+            const form = document.getElementById('newBookingForm');
+            if (!form.checkValidity()) { form.reportValidity(); return; }
+            const hnValue = document.getElementById('hnInput').value.trim();
+            const dateValue = document.getElementById('nbDate').value;
+            if (hnValue && dateValue) {
+                const duplicates = getHNDuplicates(hnValue, dateValue);
+                if (duplicates.length > 0) {
+                    alert(`❌ ไม่สามารถบันทึกได้\n\nHN "${hnValue}" มีนัดหมายในวันที่ ${dateValue} อยู่แล้ว\nกรุณาตรวจสอบข้อมูลก่อนลงทะเบียนใหม่`);
+                    return;
+                }
+            }
+            const btn = document.getElementById('btnSubmitNewBooking');
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> กำลังบันทึกข้อมูล...';
+            btn.disabled = true;
+            initIcons();
+            const formData = new FormData(form);
+            const newBookingData = {
+                bookingDate: formData.get('bookingDate'),
+                bookingTime: formData.get('bookingTime'),
+                hn: formData.get('hn') || '',
+                customerName: formData.get('customerName'),
+                phoneNumber: formData.get('phoneNumber'),
+                procedure: formData.get('procedure'),
+                bookerName: formData.get('bookerName') || '',
+                status: 'ยังไม่มา',
+                callStatus: 'ยังไม่โทรคอนเฟิม',
+                timestamp: serverTimestamp()
+            };
+            try {
+                await addDoc(collection(db, COLLECTION_NAME), newBookingData);
+                alert('เพิ่มคิวนัดหมายใหม่เรียบร้อยแล้ว');
+                closeNewBookingModal();
+            } catch (error) {
+                console.error("Booking Create Failed:", error);
+                alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง");
+            } finally {
+                btn.innerHTML = '<span>ยืนยันการจองคิวใหม่</span>';
+                btn.disabled = false;
+            }
+        }
+
+        function updateDashboard(data) {
+            if (!data || !Array.isArray(data)) return;
+            const processedData = data.map(item => {
+                let timePart = item["เวลานัด"];
+                if(timePart && timePart.length === 5) timePart = `${timePart}:00`;
+                return {
+                    ...item,
+                    _normalizedDate: item["วันที่นัด"],
+                    _normalizedTime: timePart || "00:00:00",
+                    _proc: item["หัตถการ"],
+                    _status: item["สถานะ"]
+                };
+            });
+
+            const selectedDate = document.getElementById('reportDateFilter').value;
+            window._lastProcessedData = processedData; // store for day modal
+            const reportData = processedData.filter(item => item._normalizedDate === selectedDate);
+            currentReportData = reportData;
+
+            // Appointment status counts
+            const countByStatus = (statusName) => reportData.filter(item => item._status === statusName).length;
+            document.getElementById('statTotal').textContent = reportData.length;
+            document.getElementById('statArrived').textContent = countByStatus("มาแล้ว");
+            document.getElementById('statUpcoming').textContent = countByStatus("ยังไม่มา");
+            document.getElementById('statRescheduled').textContent = countByStatus("เลื่อนนัด");
+            document.getElementById('statNoShow').textContent = countByStatus("ไม่มาตามนัด");
+            document.getElementById('statCancelled').textContent = countByStatus("ยกเลิกนัด");
+
+            // ===== Call status counts (เฉพาะ reportData ของวันที่เลือก) =====
+            const countByCallStatus = (callStatusName) =>
+                reportData.filter(item => (item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม') === callStatusName).length;
+            document.getElementById('statCallNotYet').textContent = countByCallStatus("ยังไม่โทรคอนเฟิม");
+            document.getElementById('statCallConfirmed').textContent = countByCallStatus("คอนเฟิมนัดแล้ว");
+            document.getElementById('statCallNoAnswer').textContent = countByCallStatus("ไม่รับสายรอโทรใหม่");
+
+            // Calendar events
+            const events = processedData.map(item => {
+                if (!item._normalizedDate) return null;
+                let eventColor = '#3b82f6';
+                let titleSuffix = "";
+                let textColor = '#ffffff';
+                if(item._status === "มาแล้ว") { eventColor = '#eab308'; textColor = '#422006'; }
+                else if(item._status === "เลื่อนนัด") { eventColor = '#6366f1'; titleSuffix = " (เลื่อน)"; }
+                else if(item._status === "ไม่มาตามนัด") { eventColor = '#fca5a5'; textColor = '#7f1d1d'; }
+                else if(item._status === "ยกเลิกนัด") { eventColor = '#991b1b'; }
+                return {
+                    title: (item["ชื่อลูกค้า"] || "ไม่มีชื่อ") + titleSuffix,
+                    start: `${item._normalizedDate}T${item._normalizedTime}`,
+                    color: eventColor,
+                    textColor: textColor,
+                    display: 'block',
+                    extendedProps: {
+                        rowId: item.rowId,
+                        name: item["ชื่อลูกค้า"],
+                        hn: item["HN"],
+                        phone: item["เบอร์โทรศัพท์"],
+                        proc: item._proc || '-',
+                        booker: item["ชื่อผู้นัด"],
+                        status: item._status,
+                        cancelNote: item["สาเหตุยกเลิก"] || '',
+                        callStatus: item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม',
+                        dateStr: item._normalizedDate,
+                        timeStr: item._normalizedTime.substring(0, 5)
+                    }
+                };
+            }).filter(e => e !== null);
+
+            calendar.removeAllEvents();
+            calendar.addEventSource(events);
+        }
+
+        // ===== showCallStatusList: แสดง modal รายชื่อตามสถานะโทร =====
+        window.showCallStatusList = function(callStatusName) {
+            const filteredData = currentReportData.filter(item =>
+                (item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม') === callStatusName
+            );
+
+            const configMap = {
+                'ยังไม่โทรคอนเฟิม':  { bg: 'bg-slate-100', text: 'text-slate-600', icon: 'phone-missed' },
+                'คอนเฟิมนัดแล้ว':    { bg: 'bg-emerald-100', text: 'text-emerald-600', icon: 'phone-incoming' },
+                'ไม่รับสายรอโทรใหม่': { bg: 'bg-amber-100', text: 'text-amber-600', icon: 'phone-off' },
+            };
+            const cfg = configMap[callStatusName] || { bg: 'bg-blue-100', text: 'text-blue-600', icon: 'phone' };
+
+            document.getElementById('statusListTitle').textContent = `${callStatusName} (${filteredData.length})`;
+            const iconDiv = document.getElementById('statusListIcon');
+            iconDiv.className = `p-2 rounded-xl ${cfg.bg} ${cfg.text}`;
+            iconDiv.innerHTML = `<i data-lucide="${cfg.icon}" class="w-5 h-5 sm:w-6 sm:h-6"></i>`;
+
+            const content = document.getElementById('statusListContent');
+            if (filteredData.length === 0) {
+                content.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium text-sm">ไม่มีข้อมูลสำหรับสถานะนี้ในวันนี้</div>`;
+            } else {
+                content.innerHTML = filteredData.map(item => {
+                    const name = item["ชื่อลูกค้า"] || 'ไม่มีชื่อ';
+                    const time = item._normalizedTime ? item._normalizedTime.substring(0, 5) : '-';
+                    const proc = item._proc || '-';
+                    const hn = item["HN"] || '';
+                    const apptStatus = item._status || 'ยังไม่มา';
+                    let apptStatusColor = 'bg-blue-100 text-blue-700';
+                    if (apptStatus === 'มาแล้ว') apptStatusColor = 'bg-yellow-100 text-yellow-700';
+                    else if (apptStatus === 'เลื่อนนัด') apptStatusColor = 'bg-indigo-100 text-indigo-700';
+                    else if (apptStatus === 'ไม่มาตามนัด') apptStatusColor = 'bg-rose-100 text-rose-700';
+                    else if (apptStatus === 'ยกเลิกนัด') apptStatusColor = 'bg-red-200 text-red-800';
+
+                    const propsJson = JSON.stringify({
+                        rowId: item.rowId,
+                        name: item["ชื่อลูกค้า"],
+                        hn: item["HN"],
+                        phone: item["เบอร์โทรศัพท์"],
+                        proc: item._proc || '-',
+                        booker: item["ชื่อผู้นัด"],
+                        status: item._status,
+                        cancelNote: item["สาเหตุยกเลิก"] || '',
+                        callStatus: item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม',
+                        dateStr: item._normalizedDate,
+                        timeStr: item._normalizedTime ? item._normalizedTime.substring(0, 5) : '00:00'
+                    }).replace(/'/g, '&#39;');
+
+                    return `
+                        <div class="bg-white p-3 rounded-2xl border-2 border-slate-100 hover:border-blue-300 hover:shadow-md transition-all cursor-pointer active:scale-[0.98]"
+                             onclick='closeStatusListModal(); setTimeout(() => showDetails(${propsJson}), 320)'>
+                            <div class="flex justify-between items-start gap-2">
+                                <div class="flex-1 overflow-hidden">
+                                    <div class="flex items-center gap-2 mb-0.5">
+                                        <span class="font-bold text-slate-800 text-sm truncate">${name}</span>
+                                    </div>
+                                    ${hn ? `<div class="text-[11px] text-blue-500 font-bold">HN: ${hn}</div>` : ''}
+                                    <div class="text-xs text-slate-400 font-medium mt-0.5 truncate">
+                                        <i data-lucide="activity" class="w-3 h-3 inline pb-0.5"></i> ${proc}
+                                    </div>
+                                    <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${apptStatusColor}">${apptStatus}</span>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-blue-600 font-bold text-sm">${time} น.</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5"><i data-lucide="chevron-right" class="w-3 h-3 inline"></i> ดูรายละเอียด</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('statusListModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+            initIcons();
+        }
+
+        window.showDetails = function(props) {
+            currentRowId = props.rowId;
+            currentEventProps = props;
+            const modal = document.getElementById('eventModal');
+            const content = document.getElementById('modalContent');
+            const badge = document.getElementById('statusBadge');
+            const actionContainer = document.getElementById('actionContainer');
+            badge.textContent = props.status;
+            if(props.status === "มาแล้ว") badge.className = "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-yellow-100 text-yellow-700";
+            else if(props.status === "ไม่มาตามนัด") badge.className = "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-red-100 text-red-500";
+            else if(props.status === "ยกเลิกนัด") badge.className = "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-red-200 text-red-900";
+            else if(props.status === "เลื่อนนัด") badge.className = "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-indigo-100 text-indigo-700";
+            else badge.className = "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-blue-100 text-blue-700";
+            content.innerHTML = `
+                <div>
+                    <h4 class="text-xl sm:text-3xl font-bold text-slate-900 mb-1">${props.name || 'ไม่มีชื่อ'}</h4>
+                    <div class="flex items-center gap-2 text-blue-600 font-bold text-sm mb-3">
+                        <i data-lucide="hash" class="w-4 h-4"></i><span>HN: ${props.hn || 'ลูกค้าใหม่'}</span>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                        <p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2 flex items-center gap-1.5">
+                            <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> สถานะการโทรยืนยัน
+                        </p>
+                        <div class="flex flex-col gap-1.5" id="callStatusGroup">
+                            ${['ยังไม่โทรคอนเฟิม', 'คอนเฟิมนัดแล้ว', 'ไม่รับสายรอโทรใหม่'].map(opt => {
+                                const isChecked = (props.callStatus || 'ยังไม่โทรคอนเฟิม') === opt;
+                                const colorMap = {
+                                    'ยังไม่โทรคอนเฟิม': { bg: isChecked ? 'bg-slate-200' : 'bg-white', text: 'text-slate-600', border: isChecked ? 'border-slate-400' : 'border-slate-200', dot: 'bg-slate-400' },
+                                    'คอนเฟิมนัดแล้ว':   { bg: isChecked ? 'bg-emerald-50' : 'bg-white', text: 'text-emerald-700', border: isChecked ? 'border-emerald-400' : 'border-slate-200', dot: 'bg-emerald-500' },
+                                    'ไม่รับสายรอโทรใหม่': { bg: isChecked ? 'bg-amber-50' : 'bg-white', text: 'text-amber-700', border: isChecked ? 'border-amber-400' : 'border-slate-200', dot: 'bg-amber-500' },
+                                };
+                                const c = colorMap[opt];
+                                return `<label class="flex items-center gap-2.5 cursor-pointer p-2 rounded-xl border ${c.border} ${c.bg} transition-all hover:border-blue-300 call-status-label" data-value="${opt}">
+                                    <div class="relative w-4 h-4 shrink-0">
+                                        <input type="radio" name="callStatus_${props.rowId}" value="${opt}" ${isChecked ? 'checked' : ''} 
+                                            class="absolute opacity-0 w-0 h-0" onchange="updateCallStatus('${opt}')">
+                                        <div class="w-4 h-4 rounded-full border-2 ${isChecked ? `border-transparent ${c.dot}` : 'border-slate-300 bg-white'} flex items-center justify-center transition-all">
+                                            ${isChecked ? '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>' : ''}
+                                        </div>
+                                    </div>
+                                    <span class="text-xs sm:text-sm font-semibold ${c.text}">${opt}</span>
+                                </label>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:gap-4">
+                    <div class="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 rounded-2xl">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white shadow-sm rounded-xl flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="phone" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                        <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">เบอร์โทรศัพท์</p><p class="font-bold text-slate-700 text-sm">${props.phone || '-'}</p></div>
+                    </div>
+                    <div class="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 rounded-2xl">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white shadow-sm rounded-xl flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="calendar" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                        <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">วันเวลาที่นัด</p><p class="font-bold text-slate-700 text-sm">${props.dateStr} @ ${props.timeStr}</p></div>
+                    </div>
+                    <div class="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 rounded-2xl">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white shadow-sm rounded-xl flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="activity" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                        <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">หัตถการ</p><p class="font-bold text-slate-700 text-sm whitespace-normal">${props.proc}</p></div>
+                    </div>
+                    <div class="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 rounded-2xl">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white shadow-sm rounded-xl flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="user-check" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                        <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">ชื่อผู้นัด</p><p class="font-bold text-slate-700 text-sm whitespace-normal">${props.booker || '-'}</p></div>
+                    </div>
+                    ${props.status === 'ยกเลิกนัด' && props.cancelNote ? `
+                    <div class="flex items-start gap-3 sm:gap-4 bg-red-50 p-3 rounded-2xl border border-red-100">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-white shadow-sm rounded-xl flex items-center justify-center text-red-400 shrink-0 mt-0.5"><i data-lucide="message-square-warning" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                        <div><p class="text-[10px] uppercase font-bold text-red-400 tracking-wider">สาเหตุยกเลิก</p><p class="font-bold text-red-700 text-sm whitespace-normal">${props.cancelNote}</p></div>
+                    </div>` : ''}
+                </div>
+            `;
+            const todayStr = getTodayLocalString();
+            actionContainer.innerHTML = `
+                <div class="flex flex-wrap gap-2" id="mainButtonsGroup">
+                    <button onclick="updateStatus('มาแล้ว')" class="flex-1 min-w-[70px] bg-yellow-100 hover:bg-yellow-200 text-yellow-700 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">มาแล้ว</button>
+                    <button onclick="updateStatus('ยังไม่มา')" class="flex-1 min-w-[70px] bg-blue-100 hover:bg-blue-200 text-blue-700 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">ยังไม่มา</button>
+                    <button onclick="toggleRescheduleForm()" class="flex-1 min-w-[70px] bg-indigo-100 hover:bg-indigo-200 text-indigo-700 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">เลื่อนนัด</button>
+                    <button onclick="updateStatus('ไม่มาตามนัด')" class="flex-1 min-w-[70px] bg-red-100 hover:bg-red-200 text-red-600 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">ไม่มา</button>
+                    <button onclick="toggleCancelForm()" class="flex-1 min-w-[70px] bg-red-800 hover:bg-red-900 text-white py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">ยกเลิก</button>
+                </div>
+                <div id="cancelFormPanel" class="hidden mt-3 p-3 sm:p-4 bg-red-50 border border-red-200 rounded-2xl">
+                    <h5 class="text-xs sm:text-sm font-bold text-red-800 mb-3 flex items-center gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i> ระบุสาเหตุการยกเลิกนัด
+                    </h5>
+                    <div class="mb-3">
+                        <label class="block text-[10px] font-bold text-red-700 mb-1.5 uppercase tracking-wider">สาเหตุการยกเลิก <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-1.5 mb-2" id="cancelReasonBtns">
+                            ${['ติดธุระ', 'ไม่สะดวก', 'อาการดีขึ้น', 'เปลี่ยนใจ', 'ติดต่อไม่ได้', 'อื่นๆ'].map(r =>
+                                `<button type="button" onclick="selectCancelReason(this)" class="cancel-reason-btn px-2 py-1.5 rounded-lg border border-red-200 bg-white text-red-700 text-[11px] sm:text-xs font-medium hover:bg-red-100 transition-all text-left">${r}</button>`
+                            ).join('')}
+                        </div>
+                        <input type="text" id="cancelNoteInput" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)" class="w-full p-2 rounded-xl border border-red-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-red-400 bg-white mt-1">
+                        <p id="cancelNoteError" class="hidden text-red-600 text-[10px] mt-1 font-medium">⚠ กรุณาเลือกสาเหตุหรือกรอกหมายเหตุ</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="toggleCancelForm()" class="px-3 py-2 bg-white text-slate-600 border border-slate-200 font-bold rounded-xl text-xs sm:text-sm hover:bg-slate-50 transition-all">ยกเลิก</button>
+                        <button onclick="submitCancel()" id="btnSubmitCancel" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition-all flex justify-center items-center gap-1.5 active:scale-95">
+                            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                            <span>ยืนยันยกเลิกนัด</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-2 pt-2 border-t border-slate-100 flex gap-2">
+                    <button onclick="openNextBooking()" class="flex-1 flex items-center justify-center gap-2 py-2 text-xs sm:text-sm text-teal-600 hover:text-white bg-teal-50 hover:bg-teal-500 border border-teal-200 hover:border-teal-500 rounded-xl transition-all font-bold">
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                        <span>จองครั้งถัดไป</span>
+                    </button>
+                    <button onclick="toggleEditForm()" id="btnShowEdit" class="flex-1 flex items-center justify-center gap-2 py-2 text-xs sm:text-sm text-slate-400 hover:text-blue-500 hover:bg-blue-50 border border-slate-100 hover:border-blue-200 rounded-xl transition-all font-medium">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>แก้ไขข้อมูล</span>
+                    </button>
+                </div>
+                <div id="editFormPanel" class="hidden mt-2 p-3 sm:p-4 bg-blue-50 border border-blue-200 rounded-2xl">
+                    <h5 class="text-xs sm:text-sm font-bold text-blue-800 mb-3 flex items-center gap-2">
+                        <i data-lucide="pencil" class="w-4 h-4"></i> แก้ไขข้อมูลการนัดหมาย
+                    </h5>
+                    <div class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">วันที่</label>
+                                <input type="date" id="editDate" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.dateStr}">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">เวลา</label>
+                                <select id="editTime" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white">
+                                    ${['11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'].map(t => `<option value="${t}" ${t === props.timeStr ? 'selected' : ''}>${t}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">HN</label>
+                            <input type="text" id="editHN" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.hn && props.hn !== 'ลูกค้าใหม่' ? props.hn : ''}" placeholder="เช่น HN12345">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
+                            <input type="text" id="editName" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.name || ''}" required>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+                            <input type="tel" id="editPhone" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.phone || ''}">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">หัตถการ <span class="text-red-500">*</span></label>
+                            <input type="text" id="editProc" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.proc !== '-' ? props.proc : ''}">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-700 mb-1 uppercase tracking-wider">ชื่อผู้นัด</label>
+                            <input type="text" id="editBooker" class="w-full p-2 rounded-xl border border-blue-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-400 bg-white" value="${props.booker || ''}">
+                        </div>
+                        <div id="editHnWarning" class="hidden p-2.5 bg-red-50 border border-red-300 rounded-xl text-xs text-red-700 font-bold"></div>
+                    </div>
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="toggleEditForm()" class="px-3 py-2 bg-white text-slate-600 border border-slate-200 font-bold rounded-xl text-xs sm:text-sm hover:bg-slate-50 transition-all">ยกเลิก</button>
+                        <button onclick="submitEdit()" id="btnConfirmEdit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition-all flex justify-center items-center gap-1.5 active:scale-95">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span>บันทึกการแก้ไข</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="rescheduleForm" class="hidden mt-3 p-3 sm:p-4 bg-indigo-50 border border-indigo-100 rounded-2xl">
+                    <h5 class="text-xs sm:text-sm font-bold text-indigo-800 mb-3 flex items-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i> ระบุวันและเวลาใหม่</h5>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <input type="date" id="rescheduleDate" min="${todayStr}" class="w-full p-2 sm:p-2.5 rounded-xl border border-indigo-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white" value="${props.dateStr}">
+                        <select id="rescheduleTime" class="w-full p-2 sm:p-2.5 rounded-xl border border-indigo-200 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                            <option value="">เลือกเวลา</option>
+                            ${['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'].map(t => `<option value="${t}" ${t === props.timeStr ? 'selected' : ''}>${t}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="toggleRescheduleForm()" class="px-3 py-2 bg-white text-indigo-600 border border-indigo-200 font-bold rounded-xl text-xs sm:text-sm hover:bg-indigo-50">ยกเลิก</button>
+                        <button onclick="submitReschedule()" id="btnSubmitReschedule" class="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm hover:bg-indigo-700 transition-all flex justify-center items-center gap-2">
+                            <span>ยืนยันการย้ายคิว</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+            initIcons();
+        }
+
+        window.showStatusList = function(statusName) {
+            let filteredData = [];
+            let bgColor = 'bg-blue-100';
+            let textColor = 'text-blue-600';
+            let iconName = 'users';
+            if (statusName === 'ทั้งหมด') {
+                filteredData = currentReportData;
+            } else {
+                filteredData = currentReportData.filter(item => item._status === statusName);
+                if(statusName === "มาแล้ว") { bgColor = 'bg-emerald-100'; textColor = 'text-emerald-600'; iconName = 'check-circle'; }
+                else if(statusName === "ยังไม่มา") { bgColor = 'bg-amber-100'; textColor = 'text-amber-600'; iconName = 'clock'; }
+                else if(statusName === "เลื่อนนัด") { bgColor = 'bg-indigo-100'; textColor = 'text-indigo-600'; iconName = 'calendar-days'; }
+                else if(statusName === "ไม่มาตามนัด") { bgColor = 'bg-rose-100'; textColor = 'text-rose-600'; iconName = 'user-x'; }
+                else if(statusName === "ยกเลิกนัด") { bgColor = 'bg-slate-200'; textColor = 'text-slate-600'; iconName = 'x-circle'; }
+            }
+            document.getElementById('statusListTitle').textContent = `รายชื่อ${statusName} (${filteredData.length})`;
+            const iconDiv = document.getElementById('statusListIcon');
+            iconDiv.className = `p-2 rounded-xl ${bgColor} ${textColor}`;
+            iconDiv.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5 sm:w-6 sm:h-6"></i>`;
+            const content = document.getElementById('statusListContent');
+            if (filteredData.length === 0) {
+                content.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium text-sm">ไม่มีข้อมูลสำหรับสถานะนี้ในวันนี้</div>`;
+            } else {
+                content.innerHTML = filteredData.map(item => {
+                    const name = item["ชื่อลูกค้า"] || 'ไม่มีชื่อ';
+                    const time = item._normalizedTime ? item._normalizedTime.substring(0, 5) : '-';
+                    const proc = item._proc || '-';
+                    const hn = item["HN"] || '';
+                    const status = item._status || 'ยังไม่มา';
+                    let statusDot = 'bg-blue-400';
+                    if (status === 'มาแล้ว') statusDot = 'bg-yellow-400';
+                    else if (status === 'เลื่อนนัด') statusDot = 'bg-indigo-400';
+                    else if (status === 'ไม่มาตามนัด') statusDot = 'bg-red-400';
+                    else if (status === 'ยกเลิกนัด') statusDot = 'bg-red-800';
+                    const propsJson = JSON.stringify({
+                        rowId: item.rowId,
+                        name: item["ชื่อลูกค้า"],
+                        hn: item["HN"],
+                        phone: item["เบอร์โทรศัพท์"],
+                        proc: item._proc || '-',
+                        booker: item["ชื่อผู้นัด"],
+                        status: item._status,
+                        cancelNote: item["สาเหตุยกเลิก"] || '',
+                        callStatus: item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม',
+                        dateStr: item._normalizedDate,
+                        timeStr: item._normalizedTime ? item._normalizedTime.substring(0, 5) : '00:00'
+                    }).replace(/'/g, '&#39;');
+                    return `
+                        <div class="bg-white p-3 rounded-2xl border-2 border-slate-100 hover:border-blue-300 hover:shadow-md transition-all cursor-pointer active:scale-[0.98]"
+                             onclick='closeStatusListModal(); setTimeout(() => showDetails(${propsJson}), 320)'>
+                            <div class="flex justify-between items-start gap-2">
+                                <div class="flex-1 overflow-hidden">
+                                    <div class="flex items-center gap-2 mb-0.5">
+                                        <span class="w-2 h-2 rounded-full ${statusDot} shrink-0"></span>
+                                        <span class="font-bold text-slate-800 text-sm truncate">${name}</span>
+                                    </div>
+                                    ${hn ? `<div class="text-[11px] text-blue-500 font-bold ml-4">HN: ${hn}</div>` : ''}
+                                    <div class="text-xs text-slate-400 font-medium ml-4 mt-0.5 truncate"><i data-lucide="activity" class="w-3 h-3 inline pb-0.5"></i> ${proc}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-blue-600 font-bold text-sm">${time} น.</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5"><i data-lucide="chevron-right" class="w-3 h-3 inline"></i> ดูรายละเอียด</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            const modal = document.getElementById('statusListModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+            initIcons();
+        }
+
+        window.closeStatusListModal = function() {
+            const modal = document.getElementById('statusListModal');
+            const modalBody = modal.querySelector('.modal-content');
+            modalBody.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        window.toggleRescheduleForm = function() {
+            const form = document.getElementById('rescheduleForm');
+            const mainBtns = document.getElementById('mainButtonsGroup');
+            const cancelPanel = document.getElementById('cancelFormPanel');
+            const editPanel = document.getElementById('editFormPanel');
+            const btnEdit = document.getElementById('btnShowEdit');
+            if(form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                mainBtns.classList.add('hidden');
+                if (cancelPanel && !cancelPanel.classList.contains('hidden')) cancelPanel.classList.add('hidden');
+                if (editPanel && !editPanel.classList.contains('hidden')) { editPanel.classList.add('hidden'); if(btnEdit) btnEdit.classList.remove('hidden'); }
+            } else {
+                form.classList.add('hidden');
+                mainBtns.classList.remove('hidden');
+            }
+        }
+
+        window.submitReschedule = async function() {
+            const newDate = document.getElementById('rescheduleDate').value;
+            const newTime = document.getElementById('rescheduleTime').value;
+            if (!newDate || !newTime) { alert("กรุณาเลือกวันและเวลาใหม่ให้ครบถ้วน"); return; }
+            const todayStr = getTodayLocalString();
+            if (newDate < todayStr) {
+                alert("ไม่อนุญาตให้เลื่อนนัดไปยังวันที่ที่ผ่านมาแล้ว กรุณาเลือกวันที่ปัจจุบันหรือในอนาคต");
+                return;
+            }
+            if (newDate === currentEventProps.dateStr && newTime === currentEventProps.timeStr) { alert("กรุณาเลือกวันหรือเวลาที่ต่างจากเดิม"); return; }
+            const btn = document.getElementById('btnSubmitReschedule');
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> กำลังดำเนินการ...';
+            btn.disabled = true;
+            initIcons();
+            const actionContainer = document.getElementById('actionContainer');
+            actionContainer.style.opacity = '0.5';
+            actionContainer.style.pointerEvents = 'none';
+            try {
+                const oldDocRef = doc(db, COLLECTION_NAME, currentRowId);
+                await updateDoc(oldDocRef, { status: 'เลื่อนนัด' });
+                let hnVal = currentEventProps.hn === '-' || currentEventProps.hn === 'ลูกค้าใหม่' ? '' : currentEventProps.hn;
+                let oldDateParts = currentEventProps.dateStr.split('-');
+                let formattedOldDate = oldDateParts.length === 3 ? `${oldDateParts[2]}/${oldDateParts[1]}/${oldDateParts[0]}` : currentEventProps.dateStr;
+                let originalProc = currentEventProps.proc === '-' ? '' : String(currentEventProps.proc);
+                originalProc = originalProc.replace(/\s*\(ย้ายจาก.*?\)/g, '').trim();
+                let procVal = originalProc
+                    ? `${originalProc} (ย้ายจาก ${formattedOldDate} เวลา ${currentEventProps.timeStr} น.)`
+                    : `(ย้ายจาก ${formattedOldDate} เวลา ${currentEventProps.timeStr} น.)`;
+                const newBookingData = {
+                    bookingDate: newDate,
+                    bookingTime: newTime,
+                    hn: hnVal,
+                    customerName: currentEventProps.name,
+                    phoneNumber: currentEventProps.phone,
+                    procedure: procVal,
+                    bookerName: currentEventProps.booker,
+                    status: 'ยังไม่มา',
+                    timestamp: serverTimestamp()
+                };
+                await addDoc(collection(db, COLLECTION_NAME), newBookingData);
+                window.closeModal();
+            } catch (error) {
+                console.error("Reschedule Error:", error);
+                alert("เกิดข้อผิดพลาดในการเลื่อนนัด");
+            } finally {
+                btn.innerHTML = '<span>ยืนยันการย้ายคิว</span>';
+                btn.disabled = false;
+                actionContainer.style.opacity = '1';
+                actionContainer.style.pointerEvents = 'auto';
+            }
+        }
+
+        window.toggleCancelForm = function() {
+            const panel = document.getElementById('cancelFormPanel');
+            const mainBtns = document.getElementById('mainButtonsGroup');
+            const rescheduleForm = document.getElementById('rescheduleForm');
+            const editPanel = document.getElementById('editFormPanel');
+            const btnEdit = document.getElementById('btnShowEdit');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                mainBtns.classList.add('hidden');
+                if (rescheduleForm && !rescheduleForm.classList.contains('hidden')) rescheduleForm.classList.add('hidden');
+                if (editPanel && !editPanel.classList.contains('hidden')) { editPanel.classList.add('hidden'); if(btnEdit) btnEdit.classList.remove('hidden'); }
+                document.querySelectorAll('.cancel-reason-btn').forEach(b => b.classList.remove('bg-red-700','text-white','border-red-700'));
+                document.getElementById('cancelNoteInput').value = '';
+                document.getElementById('cancelNoteError').classList.add('hidden');
+            } else {
+                panel.classList.add('hidden');
+                mainBtns.classList.remove('hidden');
+            }
+            initIcons();
+        }
+
+        window.selectCancelReason = function(btn) {
+            const isSelected = btn.classList.contains('bg-red-700');
+            document.querySelectorAll('.cancel-reason-btn').forEach(b => b.classList.remove('bg-red-700','text-white','border-red-700'));
+            if (!isSelected) { btn.classList.add('bg-red-700','text-white','border-red-700'); }
+            document.getElementById('cancelNoteError').classList.add('hidden');
+        }
+
+        window.submitCancel = async function() {
+            if (!currentRowId) return;
+            const selectedBtn = document.querySelector('.cancel-reason-btn.bg-red-700');
+            const noteInput = document.getElementById('cancelNoteInput').value.trim();
+            const errorEl = document.getElementById('cancelNoteError');
+            if (!selectedBtn && !noteInput) { errorEl.classList.remove('hidden'); return; }
+            const reason = selectedBtn ? selectedBtn.textContent.trim() : '';
+            const cancelNote = reason && noteInput ? `${reason} - ${noteInput}` : reason || noteInput;
+            const btn = document.getElementById('btnSubmitCancel');
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>กำลังบันทึก...</span>';
+            btn.disabled = true;
+            initIcons();
+            const actionContainer = document.getElementById('actionContainer');
+            actionContainer.style.opacity = '0.5';
+            actionContainer.style.pointerEvents = 'none';
+            try {
+                const docRef = doc(db, COLLECTION_NAME, currentRowId);
+                await updateDoc(docRef, { status: 'ยกเลิกนัด', cancelNote: cancelNote });
+                window.closeModal();
+            } catch (error) {
+                console.error("Cancel Failed:", error);
+                alert("เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่อีกครั้ง");
+                btn.innerHTML = '<i data-lucide="x-circle" class="w-3.5 h-3.5"></i><span>ยืนยันยกเลิกนัด</span>';
+                btn.disabled = false;
+                actionContainer.style.opacity = '1';
+                actionContainer.style.pointerEvents = 'auto';
+                initIcons();
+            }
+        }
+
+        window.updateCallStatus = async function(callStatus) {
+            if (!currentRowId) return;
+            document.querySelectorAll('.call-status-label').forEach(label => {
+                const val = label.dataset.value;
+                const isSelected = val === callStatus;
+                const colorMap = {
+                    'ยังไม่โทรคอนเฟิม': { bg: 'bg-slate-200', text: 'text-slate-600', border: 'border-slate-400', dot: 'bg-slate-400' },
+                    'คอนเฟิมนัดแล้ว':   { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-400', dot: 'bg-emerald-500' },
+                    'ไม่รับสายรอโทรใหม่': { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-400', dot: 'bg-amber-500' },
+                };
+                const c = colorMap[val];
+                label.className = `flex items-center gap-2.5 cursor-pointer p-2 rounded-xl border transition-all hover:border-blue-300 call-status-label ${isSelected ? `${c.border} ${c.bg}` : 'border-slate-200 bg-white'}`;
+                const dotEl = label.querySelector('div > div');
+                const spanEl = label.querySelector('span');
+                if (dotEl) {
+                    dotEl.className = `w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? `border-transparent ${c.dot}` : 'border-slate-300 bg-white'}`;
+                    dotEl.innerHTML = isSelected ? '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>' : '';
+                }
+                if (spanEl) spanEl.className = `text-xs sm:text-sm font-semibold ${isSelected ? c.text : 'text-slate-500'}`;
+            });
+            try {
+                await updateDoc(doc(db, COLLECTION_NAME, currentRowId), { callStatus });
+                if (currentEventProps) currentEventProps.callStatus = callStatus;
+            } catch (e) {
+                console.error("updateCallStatus failed:", e);
+            }
+        }
+
+        window.updateStatus = async function(status) {
+            if (!currentRowId) return;
+            const actionContainer = document.getElementById('actionContainer');
+            actionContainer.style.opacity = '0.5';
+            actionContainer.style.pointerEvents = 'none';
+            try {
+                const docRef = doc(db, COLLECTION_NAME, currentRowId);
+                await updateDoc(docRef, { status: status });
+                window.closeModal();
+            } catch (error) {
+                console.error("Update Failed:", error);
+                alert("เกิดข้อผิดพลาดในการอัปเดตสถานะ");
+            } finally {
+                actionContainer.style.opacity = '1';
+                actionContainer.style.pointerEvents = 'auto';
+            }
+        }
+
+        window.toggleEditForm = function() {
+            const panel = document.getElementById('editFormPanel');
+            const btnShow = document.getElementById('btnShowEdit');
+            const rescheduleForm = document.getElementById('rescheduleForm');
+            const cancelPanel = document.getElementById('cancelFormPanel');
+            const mainBtns = document.getElementById('mainButtonsGroup');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                btnShow.classList.add('hidden');
+                if (rescheduleForm && !rescheduleForm.classList.contains('hidden')) { rescheduleForm.classList.add('hidden'); mainBtns.classList.remove('hidden'); }
+                if (cancelPanel && !cancelPanel.classList.contains('hidden')) { cancelPanel.classList.add('hidden'); mainBtns.classList.remove('hidden'); }
+            } else {
+                panel.classList.add('hidden');
+                btnShow.classList.remove('hidden');
+            }
+            initIcons();
+        }
+
+        window.submitEdit = async function() {
+            if (!currentRowId) return;
+            const nameVal = document.getElementById('editName').value.trim();
+            const phoneVal = document.getElementById('editPhone').value.trim();
+            const procVal = document.getElementById('editProc').value.trim();
+            const editHNVal = document.getElementById('editHN').value.trim();
+            const editDateVal = document.getElementById('editDate').value;
+            const editHnWarning = document.getElementById('editHnWarning');
+            if (!nameVal) { alert('กรุณากรอกชื่อ-นามสกุลลูกค้า'); return; }
+            if (!phoneVal) { alert('กรุณากรอกเบอร์โทรศัพท์'); return; }
+            if (!procVal) { alert('กรุณากรอกหัตถการ'); return; }
+            if (editHNVal && editDateVal) {
+                const dupsOnEdit = getHNDuplicates(editHNVal, editDateVal, currentRowId);
+                if (dupsOnEdit.length > 0) {
+                    const dupDetails = dupsOnEdit.map(d => `• ${d["ชื่อลูกค้า"] || '-'} เวลา ${d["เวลานัด"] || '??:??'} (${d["สถานะ"] || '-'})`).join('\n');
+                    editHnWarning.textContent = `❌ HN "${editHNVal}" มีนัดหมายในวันที่ ${editDateVal} อยู่แล้ว:\n${dupDetails}`;
+                    editHnWarning.style.whiteSpace = 'pre-line';
+                    editHnWarning.classList.remove('hidden');
+                    alert(`❌ ไม่สามารถบันทึกได้\n\nHN "${editHNVal}" มีนัดหมายในวันที่ ${editDateVal} อยู่แล้ว:\n${dupDetails}`);
+                    return;
+                }
+            }
+            if (editHnWarning) editHnWarning.classList.add('hidden');
+            const btn = document.getElementById('btnConfirmEdit');
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>กำลังบันทึก...</span>';
+            btn.disabled = true;
+            initIcons();
+            const actionContainer = document.getElementById('actionContainer');
+            actionContainer.style.opacity = '0.6';
+            actionContainer.style.pointerEvents = 'none';
+            try {
+                const docRef = doc(db, COLLECTION_NAME, currentRowId);
+                await updateDoc(docRef, {
+                    bookingDate: editDateVal,
+                    bookingTime: document.getElementById('editTime').value,
+                    hn: editHNVal,
+                    customerName: nameVal,
+                    phoneNumber: phoneVal,
+                    procedure: procVal,
+                    bookerName: document.getElementById('editBooker').value.trim(),
+                });
+                window.closeModal();
+            } catch (error) {
+                console.error("Edit Failed:", error);
+                alert("เกิดข้อผิดพลาดในการแก้ไขข้อมูล กรุณาลองใหม่อีกครั้ง");
+                btn.innerHTML = '<i data-lucide="save" class="w-3.5 h-3.5"></i><span>บันทึกการแก้ไข</span>';
+                btn.disabled = false;
+                actionContainer.style.opacity = '1';
+                actionContainer.style.pointerEvents = 'auto';
+                initIcons();
+            }
+        }
+
+        // ===== จองครั้งถัดไป: เลือกวันและเวลาใหม่ โดยไม่เปลี่ยนสถานะเดิม =====
+        window.openNextBooking = function() {
+            if (!currentEventProps) return;
+
+            // ดึงข้อมูลเดิมก่อนปิด modal
+            const savedProps = { ...currentEventProps };
+            window.closeModal();
+
+            setTimeout(() => {
+                // เก็บข้อมูลไว้สำหรับ submit
+                window._nextBookingProps = savedProps;
+
+                // Set values in next booking form
+                const todayStr = getTodayLocalString();
+                document.getElementById('nbNextDate').value = todayStr;
+                document.getElementById('nbNextDate').min = todayStr;
+                document.getElementById('nbNextTime').value = savedProps.timeStr || '';
+
+                // Display patient info
+                let cleanProc = savedProps.proc === '-' ? '' : (savedProps.proc || '');
+                cleanProc = cleanProc.replace(/\s*\(ย้ายจาก.*?\)/g, '').trim();
+                document.getElementById('nbNextPatientName').textContent = savedProps.name || 'ไม่มีชื่อ';
+                document.getElementById('nbNextPatientHN').textContent = (savedProps.hn && savedProps.hn !== 'ลูกค้าใหม่') ? `HN: ${savedProps.hn}` : 'ลูกค้าใหม่';
+                document.getElementById('nbNextPatientProc').textContent = cleanProc || '-';
+                document.getElementById('nbNextProc').value = cleanProc;
+
+                const modal = document.getElementById('nextBookingModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+                initIcons();
+            }, 350);
+        }
+
+        window.closeNextBookingModal = function() {
+            const modal = document.getElementById('nextBookingModal');
+            modal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                window._nextBookingProps = null;
+            }, 300);
+        }
+
+        window.submitNextBooking = async function() {
+            const newDate = document.getElementById('nbNextDate').value;
+            const newTime = document.getElementById('nbNextTime').value;
+            const newProc = document.getElementById('nbNextProc').value.trim();
+            const props = window._nextBookingProps;
+
+            if (!newDate || !newTime) { alert('กรุณาเลือกวันที่และเวลา'); return; }
+            if (!newProc) { alert('กรุณาระบุหัตถการ'); return; }
+            if (!props) return;
+
+            // ตรวจสอบ HN ซ้ำ
+            const hnVal = (props.hn && props.hn !== 'ลูกค้าใหม่') ? props.hn : '';
+            if (hnVal) {
+                const dups = getHNDuplicates(hnVal, newDate);
+                if (dups.length > 0) {
+                    const dupDetails = dups.map(d => `• ${d["ชื่อลูกค้า"] || '-'} เวลา ${d["เวลานัด"] || '-'} (${d["สถานะ"] || '-'})`).join('\n');
+                    alert(`❌ HN "${hnVal}" มีนัดหมายในวันที่ ${newDate} อยู่แล้ว:\n${dupDetails}`);
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('btnSubmitNextBooking');
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> กำลังบันทึก...';
+            btn.disabled = true;
+            initIcons();
+
+            let cleanProc = props.proc === '-' ? '' : (props.proc || '');
+            cleanProc = cleanProc.replace(/\s*\(ย้ายจาก.*?\)/g, '').trim();
+
+            const newBookingData = {
+                bookingDate: newDate,
+                bookingTime: newTime,
+                hn: hnVal,
+                customerName: props.name || '',
+                phoneNumber: props.phone || '',
+                procedure: newProc,
+                bookerName: props.booker || '',
+                status: 'ยังไม่มา',
+                callStatus: 'ยังไม่โทรคอนเฟิม',
+                timestamp: serverTimestamp()
+            };
+
+            try {
+                await addDoc(collection(db, COLLECTION_NAME), newBookingData);
+                alert(`✅ จองครั้งถัดไปสำเร็จ!\n${props.name} วันที่ ${newDate} เวลา ${newTime} น.`);
+                window.closeNextBookingModal();
+            } catch (error) {
+                console.error("Next Booking Failed:", error);
+                alert("เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่");
+            } finally {
+                btn.innerHTML = '<span>ยืนยันการจอง</span>';
+                btn.disabled = false;
+            }
+        }
+
+        // ===== showDayAllEvents: modal รายชื่อทั้งหมดของวันที่กดบนปฏิทิน =====
+        window.showDayAllEvents = function(dateStr) {
+            const dayData = (window._lastProcessedData || []).filter(item => item._normalizedDate === dateStr);
+
+            // Format display date
+            const parts = dateStr.split('-');
+            const displayDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+
+            document.getElementById('statusListTitle').textContent = `นัดหมายวันที่ ${displayDate} (${dayData.length})`;
+            const iconDiv = document.getElementById('statusListIcon');
+            iconDiv.className = 'p-2 rounded-xl bg-blue-100 text-blue-600';
+            iconDiv.innerHTML = `<i data-lucide="calendar-days" class="w-5 h-5 sm:w-6 sm:h-6"></i>`;
+
+            const content = document.getElementById('statusListContent');
+            if (dayData.length === 0) {
+                content.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium text-sm">ไม่มีข้อมูลนัดหมายในวันนี้</div>`;
+            } else {
+                // Sort by time
+                const sorted = [...dayData].sort((a, b) => a._normalizedTime.localeCompare(b._normalizedTime));
+                content.innerHTML = sorted.map(item => {
+                    const name = item["ชื่อลูกค้า"] || 'ไม่มีชื่อ';
+                    const time = item._normalizedTime ? item._normalizedTime.substring(0, 5) : '-';
+                    const proc = item._proc || '-';
+                    const hn = item["HN"] || '';
+                    const status = item._status || 'ยังไม่มา';
+                    let statusBg = 'bg-blue-100 text-blue-700';
+                    if (status === 'มาแล้ว') statusBg = 'bg-yellow-100 text-yellow-700';
+                    else if (status === 'เลื่อนนัด') statusBg = 'bg-indigo-100 text-indigo-700';
+                    else if (status === 'ไม่มาตามนัด') statusBg = 'bg-rose-100 text-rose-700';
+                    else if (status === 'ยกเลิกนัด') statusBg = 'bg-red-200 text-red-800';
+
+                    const propsJson = JSON.stringify({
+                        rowId: item.rowId,
+                        name: item["ชื่อลูกค้า"],
+                        hn: item["HN"],
+                        phone: item["เบอร์โทรศัพท์"],
+                        proc: item._proc || '-',
+                        booker: item["ชื่อผู้นัด"],
+                        status: item._status,
+                        cancelNote: item["สาเหตุยกเลิก"] || '',
+                        callStatus: item["สถานะโทร"] || 'ยังไม่โทรคอนเฟิม',
+                        dateStr: item._normalizedDate,
+                        timeStr: item._normalizedTime ? item._normalizedTime.substring(0, 5) : '00:00'
+                    }).replace(/'/g, '&#39;');
+
+                    return `
+                        <div class="bg-white p-3 rounded-2xl border-2 border-slate-100 hover:border-blue-300 hover:shadow-md transition-all cursor-pointer active:scale-[0.98]"
+                             onclick='closeStatusListModal(); setTimeout(() => showDetails(${propsJson}), 320)'>
+                            <div class="flex justify-between items-start gap-2">
+                                <div class="flex-1 overflow-hidden">
+                                    <span class="font-bold text-slate-800 text-sm truncate block">${name}</span>
+                                    ${hn ? `<div class="text-[11px] text-blue-500 font-bold">HN: ${hn}</div>` : ''}
+                                    <div class="text-xs text-slate-400 font-medium mt-0.5 truncate">
+                                        <i data-lucide="activity" class="w-3 h-3 inline pb-0.5"></i> ${proc}
+                                    </div>
+                                    <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBg}">${status}</span>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-blue-600 font-bold text-sm">${time} น.</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5"><i data-lucide="chevron-right" class="w-3 h-3 inline"></i> ดูรายละเอียด</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('statusListModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'); }, 10);
+            initIcons();
+        }
+
+        window.closeModal = function() {
+            const modal = document.getElementById('eventModal');
+            const modalBody = modal.querySelector('.modal-content');
+            modalBody.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                currentRowId = null;
+                currentEventProps = null;
+            }, 300);
+        }
+    </script>
+</body>
+</html>
